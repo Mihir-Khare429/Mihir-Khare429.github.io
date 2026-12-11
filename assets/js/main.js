@@ -1,867 +1,387 @@
-// ============================================
-// Portfolio Application - Main JavaScript
-// ============================================
-
-document.addEventListener('DOMContentLoaded', () => {
-    initializeApp();
-});
-
-// ============================================
-// Initialize Application
-// ============================================
-async function initializeApp() {
-    try {
-        // Initialize particles background
-        initializeParticles();
-
-        // Load all data sections
-        await Promise.all([
-            loadSiteConfig(),
-            loadNavigation(),
-            loadHero(),
-            loadAbout(),
-            loadExperience(),
-            loadSkills(),
-            loadProjects(),
-            loadEducation(),
-            loadContact(),
-            loadFooter()
-        ]);
-
-        // Initialize interactive features
-        initializeNavigation();
-        initializeScrollEffects();
-        initializeScrollReveal();
-        initializeBackToTop();
-
-        console.log('Portfolio loaded successfully!');
-    } catch (error) {
-        console.error('Error initializing application:', error);
-    }
-}
-
-// ============================================
-// Load Site Configuration
-// ============================================
-async function loadSiteConfig() {
-    try {
-        const response = await fetch('data/site-config.json');
-        const data = await response.json();
-
-        // Update meta tags
-        document.title = data.title;
-        document.querySelector('meta[name="description"]').setAttribute('content', data.description);
-        document.querySelector('meta[name="keywords"]').setAttribute('content', data.keywords);
-        document.querySelector('meta[name="author"]').setAttribute('content', data.author);
-    } catch (error) {
-        console.error('Error loading site config:', error);
-    }
-}
-
-// ============================================
-// Load Navigation
-// ============================================
-async function loadNavigation() {
-    try {
-        const response = await fetch('data/navigation.json');
-        const data = await response.json();
-
-        // Set brand name
-        const brandElement = document.getElementById('nav-brand');
-        if (brandElement) {
-            brandElement.textContent = data.brand.name;
-            brandElement.href = data.brand.href;
-        }
-
-        // Build navigation menu
-        const navMenu = document.getElementById('nav-menu');
-        if (navMenu) {
-            navMenu.innerHTML = data.menuItems.map(item => `
-                <li>
-                    <a href="${item.href}" class="nav-link">
-                        <i class="${item.icon}"></i>
-                        ${item.text}
-                    </a>
-                </li>
-            `).join('');
-        }
-    } catch (error) {
-        console.error('Error loading navigation:', error);
-    }
-}
-
-// ============================================
-// Load Hero Section
-// ============================================
-async function loadHero() {
-    try {
-        const response = await fetch('data/hero.json');
-        const data = await response.json();
-
-        // Set text content
-        document.getElementById('hero-greeting').textContent = data.greeting;
-        document.getElementById('hero-name').innerHTML = `${data.name.split(' ')[0]} <span>${data.name.split(' ').slice(1).join(' ')}</span>`;
-        document.getElementById('hero-title').textContent = data.title;
-        document.getElementById('hero-tagline').textContent = data.tagline;
-        document.getElementById('hero-summary').textContent = data.summary;
-
-        // Render highlights
-        const highlightsContainer = document.getElementById('hero-highlights');
-        if (highlightsContainer && data.highlights) {
-            highlightsContainer.innerHTML = data.highlights.map(highlight => `
-                <div class="highlight-item">
-                    <i class="${highlight.icon}" style="color: ${highlight.color}"></i>
-                    <span>${highlight.text}</span>
-                </div>
-            `).join('');
-        }
-
-        // Render CTA buttons
-        const ctaContainer = document.getElementById('hero-cta');
-        if (ctaContainer && data.cta && data.cta.buttons) {
-            ctaContainer.innerHTML = data.cta.buttons.map(button => `
-                <a href="${button.href}" class="btn btn-${button.type}">
-                    ${button.icon ? `<i class="${button.icon}"></i>` : ''}
-                    ${button.text}
-                </a>
-            `).join('');
-        }
-
-        // Render social links
-        const socialContainer = document.getElementById('hero-social');
-        if (socialContainer && data.socialLinks) {
-            socialContainer.innerHTML = data.socialLinks.map(link => `
-                <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="${link.platform}">
-                    <i class="${link.icon}"></i>
-                </a>
-            `).join('');
-        }
-
-        // Render scroll indicator
-        const scrollIndicator = document.getElementById('scroll-indicator');
-        if (scrollIndicator && data.scrollIndicator) {
-            scrollIndicator.innerHTML = `
-                <span>${data.scrollIndicator.text}</span>
-                <i class="${data.scrollIndicator.icon}"></i>
-            `;
-        }
-    } catch (error) {
-        console.error('Error loading hero section:', error);
-    }
-}
-
-// ============================================
-// Load About Section
-// ============================================
-async function loadAbout() {
-    try {
-        const response = await fetch('data/about.json');
-        const data = await response.json();
-
-        // Set section title
-        document.getElementById('about-title').textContent = data.sectionTitle;
-
-        // Render paragraphs
-        const textContainer = document.getElementById('about-text');
-        if (textContainer && data.paragraphs) {
-            textContainer.innerHTML = data.paragraphs.map(paragraph => `
-                <p>${paragraph}</p>
-            `).join('');
-        }
-
-        // Render statistics
-        const statsContainer = document.getElementById('about-stats');
-        if (statsContainer && data.statistics) {
-            statsContainer.innerHTML = data.statistics.map(stat => `
-                <div class="stat-card">
-                    <i class="${stat.icon}" style="color: ${stat.color}"></i>
-                    <span class="stat-value">${stat.value}</span>
-                    <span class="stat-label">${stat.label}</span>
-                </div>
-            `).join('');
-        }
-
-        // Render download CV button
-        const actionsContainer = document.getElementById('about-actions');
-        if (actionsContainer && data.downloadCV) {
-            actionsContainer.innerHTML = `
-                <a href="${data.downloadCV.href}" download class="btn btn-primary">
-                    <i class="${data.downloadCV.icon}"></i>
-                    ${data.downloadCV.text}
-                </a>
-            `;
-        }
-    } catch (error) {
-        console.error('Error loading about section:', error);
-    }
-}
-
-// ============================================
-// Company / institution logo helper
-// Real brand logos where available, on-brand monogram fallback otherwise
-// ============================================
-function brandLogoHTML(name) {
-    const n = (name || '').toLowerCase();
-    const file =
-        (n.includes('mckinsey') || n.includes('mio')) ? 'mckinsey.png' :
-        n.includes('cimpress') ? 'cimpress.png' :
-        n.includes('new york university') ? 'nyu.png' :
-        n.includes('vellore') ? 'vit.svg' :
-        null;
-
-    if (file) {
-        return `<span class="logo-chip"><img src="assets/images/logos/${file}" alt="${name} logo" loading="lazy"></span>`;
-    }
-
-    // Fallback: monogram from the institution's significant initials
-    const stop = new Set(['of', 'the', 'and', 'for', 'pvt', 'ltd', 'inc', 'llc', 'co', '&']);
-    const cleaned = (name || '').replace(/\(.*?\)/g, ' ');
-    let mono = cleaned.split(/[\s.,]+/)
-        .filter(w => w && !stop.has(w.toLowerCase()))
-        .map(w => w[0].toUpperCase())
-        .join('')
-        .slice(0, 3);
-    if (!mono) mono = ((name || '?').trim()[0] || '?').toUpperCase();
-    return `<span class="logo-chip logo-chip--mono">${mono}</span>`;
-}
-
-// ============================================
-// Load Experience Section
-// ============================================
-async function loadExperience() {
-    try {
-        const response = await fetch('data/experience.json');
-        const data = await response.json();
-
-        // Set section title
-        document.getElementById('experience-title').textContent = data.sectionTitle;
-
-        // Render timeline
-        const timelineContainer = document.getElementById('experience-timeline');
-        if (timelineContainer && data.experiences) {
-            timelineContainer.innerHTML = data.experiences.map(exp => `
-                <div class="timeline-item">
-                    <div class="timeline-empty"></div>
-                    <div class="timeline-icon" style="background: ${exp.color}">
-                        <i class="${exp.icon}"></i>
-                    </div>
-                    <div class="timeline-content">
-                        <div class="experience-header">
-                            ${brandLogoHTML(exp.company)}
-                            <h3 class="experience-title">${exp.title}</h3>
-                            <p class="experience-company">
-                                ${exp.company} ${exp.location ? `• ${exp.location}` : ''}
-                            </p>
-                            <p class="experience-period">
-                                <i class="fas fa-calendar-alt"></i>
-                                ${exp.period}
-                                ${exp.type ? `<span class="experience-type">• ${exp.type}</span>` : ''}
-                            </p>
-                        </div>
-                        <p class="experience-description">${exp.description}</p>
-                        ${exp.responsibilities ? `
-                            <ul class="experience-responsibilities">
-                                ${exp.responsibilities.map(resp => `<li>${resp}</li>`).join('')}
-                            </ul>
-                        ` : ''}
-                        ${exp.technologies ? `
-                            <div class="experience-tech">
-                                ${exp.technologies.map(tech => `<span class="tech-tag">${tech}</span>`).join('')}
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-            `).join('');
-        }
-    } catch (error) {
-        console.error('Error loading experience section:', error);
-    }
-}
-
-// ============================================
-// Load Skills Section
-// ============================================
-async function loadSkills() {
-    try {
-        const response = await fetch('data/skills.json');
-        const data = await response.json();
-
-        // Set section title
-        document.getElementById('skills-title').textContent = data.sectionTitle;
-
-        // Render skill categories
-        const skillsGrid = document.getElementById('skills-grid');
-        if (skillsGrid && data.categories) {
-            skillsGrid.innerHTML = data.categories.map(category => `
-                <div class="skill-category">
-                    <div class="skill-category-header">
-                        <div class="skill-category-icon" style="background: ${category.color}20; color: ${category.color}">
-                            <i class="${category.icon}"></i>
-                        </div>
-                        <h3 class="skill-category-title">${category.category}</h3>
-                    </div>
-                    <div class="skill-list">
-                        ${category.skills.map(skill => `<span class="skill-tag">${skill}</span>`).join('')}
-                    </div>
-                </div>
-            `).join('');
-        }
-    } catch (error) {
-        console.error('Error loading skills section:', error);
-    }
-}
-
-// ============================================
-// Load Projects Section
-// ============================================
-async function loadProjects() {
-    try {
-        const response = await fetch('data/projects.json');
-        const data = await response.json();
-
-        // Set section title
-        document.getElementById('projects-title').textContent = data.sectionTitle;
-
-        const projectsGrid = document.getElementById('projects-grid');
-        const filtersBar = document.getElementById('projects-filters');
-        const emptyMsg = document.getElementById('projects-empty');
-        if (!projectsGrid || !data.projects) return;
-
-        const pad = (n) => String(n + 1).padStart(2, '0');
-
-        // Render tiles
-        projectsGrid.innerHTML = data.projects.map((project, index) => {
-            const category = project.category || 'Software Development';
-            const banner = `assets/images/projects/project-${index}.png`;
-            const description = project.longDescription || project.description || '';
-            const github = (project.links && project.links.github) || project.github;
-            const demo = (project.links && project.links.demo) || project.demo;
-            const techCount = (project.technologies || []).length;
-            return `
-            <article class="project-card" data-index="${index}" data-category="${category}" tabindex="0" role="button" aria-expanded="false" aria-label="${project.title}. Activate to expand details.">
-                <figure class="pc-media">
-                    <img class="pc-img" src="${banner}" alt="${project.title} artwork" loading="lazy" />
-                    <span class="pc-num">${pad(index)}</span>
-                    <span class="pc-tag">${category}</span>
-                </figure>
-                <div class="pc-body">
-                    <div class="pc-titlerow">
-                        <h3 class="pc-title"><i class="pc-ico ${project.icon}" aria-hidden="true"></i>${project.title}</h3>
-                        <span class="project-toggle" aria-hidden="true"><i class="fas fa-plus"></i></span>
-                    </div>
-                    <p class="project-description">${description}</p>
-                    <div class="pc-quickmeta">
-                        ${techCount ? `<span><i class="fas fa-layer-group"></i> ${techCount} tools</span>` : ''}
-                        ${github ? `<span><i class="fab fa-github"></i> Code</span>` : ''}
-                        ${demo ? `<span><i class="fas fa-external-link-alt"></i> Demo</span>` : ''}
-                    </div>
-                    <div class="project-details">
-                        <div class="pc-detail-inner">
-                            ${project.technologies ? `
-                                <div class="project-tech">
-                                    ${project.technologies.map(tech => `<span class="tech-tag">${tech}</span>`).join('')}
-                                </div>
-                            ` : ''}
-                            ${(github || demo) ? `
-                                <div class="project-links">
-                                    ${github ? `
-                                        <a href="${github}" target="_blank" rel="noopener noreferrer" class="project-link">
-                                            <i class="fab fa-github"></i>
-                                            Code
-                                        </a>
-                                    ` : ''}
-                                    ${demo ? `
-                                        <a href="${demo}" target="_blank" rel="noopener noreferrer" class="project-link">
-                                            <i class="fas fa-external-link-alt"></i>
-                                            Live Demo
-                                        </a>
-                                    ` : ''}
-                                </div>
-                            ` : ''}
-                            ${project.stats ? `
-                                <div class="project-stats">
-                                    ${Object.entries(project.stats).map(([key, value]) => `
-                                        <div class="project-stat">
-                                            <span class="project-stat-value">${value}</span>
-                                            <span class="project-stat-label">${key}</span>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-                </div>
-            </article>
-            `;
-        }).join('');
-
-        const cards = Array.from(projectsGrid.querySelectorAll('.project-card'));
-
-        // Expand / collapse interaction (click anywhere on the card, or keyboard)
-        const toggleCard = (card) => {
-            const isOpen = card.classList.toggle('expanded');
-            card.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        };
-        cards.forEach(card => {
-            card.addEventListener('click', (e) => {
-                if (e.target.closest('a')) return; // let real links work
-                toggleCard(card);
-            });
-            card.addEventListener('keydown', (e) => {
-                if (e.target.closest('a')) return;
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    toggleCard(card);
-                }
-            });
-        });
-
-        // Category filter bar with live counts
-        if (filtersBar) {
-            const counts = data.projects.reduce((acc, p) => {
-                const c = p.category || 'Software Development';
-                acc[c] = (acc[c] || 0) + 1;
-                return acc;
-            }, {});
-            const categories = ['All', ...Object.keys(counts).sort()];
-
-            filtersBar.innerHTML = categories.map((cat, i) => {
-                const n = cat === 'All' ? data.projects.length : counts[cat];
-                return `<button class="filter-chip${i === 0 ? ' active' : ''}" data-filter="${cat}">
-                    ${cat}<span class="filter-count">${n}</span>
-                </button>`;
-            }).join('');
-
-            const applyFilter = (cat) => {
-                let visible = 0;
-                cards.forEach(card => {
-                    const match = cat === 'All' || card.dataset.category === cat;
-                    card.classList.toggle('is-hidden', !match);
-                    if (match) {
-                        card.classList.remove('expanded');
-                        card.setAttribute('aria-expanded', 'false');
-                        card.style.animationDelay = `${visible * 0.04}s`;
-                        card.classList.remove('pc-enter');
-                        void card.offsetWidth;        // restart entrance animation
-                        card.classList.add('pc-enter');
-                        visible++;
-                    }
-                });
-                if (emptyMsg) emptyMsg.hidden = visible !== 0;
-            };
-
-            filtersBar.querySelectorAll('.filter-chip').forEach(chip => {
-                chip.addEventListener('click', () => {
-                    filtersBar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-                    chip.classList.add('active');
-                    applyFilter(chip.dataset.filter);
-                });
-            });
-        }
-    } catch (error) {
-        console.error('Error loading projects section:', error);
-    }
-}
-
-// ============================================
-// Load Education Section
-// ============================================
-async function loadEducation() {
-    try {
-        const response = await fetch('data/education.json');
-        const data = await response.json();
-
-        // Set section title
-        document.getElementById('education-title').textContent = data.sectionTitle;
-
-        // Render education items
-        const educationGrid = document.getElementById('education-grid');
-        if (educationGrid && data.education) {
-            educationGrid.innerHTML = data.education.map(edu => `
-                <div class="education-card">
-                    ${brandLogoHTML(edu.institution)}
-                    <h3 class="education-degree">${edu.degree}</h3>
-                    <p class="education-institution">${edu.institution}</p>
-                    <p class="education-period">${edu.period}</p>
-                    <p class="education-description">${edu.description}</p>
-                    ${edu.achievements ? `
-                        <ul class="education-achievements">
-                            ${edu.achievements.map(achievement => `<li>${achievement}</li>`).join('')}
-                        </ul>
-                    ` : ''}
-                </div>
-            `).join('');
-        }
-    } catch (error) {
-        console.error('Error loading education section:', error);
-    }
-}
-
-// ============================================
-// Load Contact Section
-// ============================================
-async function loadContact() {
-    try {
-        const response = await fetch('data/contact.json');
-        const data = await response.json();
-
-        // Set section title and subtitle
-        document.getElementById('contact-title').textContent = data.sectionTitle;
-        document.getElementById('contact-subtitle').textContent = data.subtitle;
-
-        // Render contact info
-        const contactInfoContainer = document.getElementById('contact-info');
-        if (contactInfoContainer && data.contactInfo) {
-            contactInfoContainer.innerHTML = data.contactInfo.map(info => `
-                <a href="${info.href}" class="contact-info-item" ${info.type !== 'location' ? 'target="_blank" rel="noopener noreferrer"' : ''}>
-                    <div class="contact-icon" style="background: ${info.color}20; color: ${info.color}">
-                        <i class="${info.icon}"></i>
-                    </div>
-                    <div class="contact-info-content">
-                        <h4>${info.label}</h4>
-                        <p>${info.value}</p>
-                    </div>
-                </a>
-            `).join('');
-        }
-
-        // Render contact form
-        const contactForm = document.getElementById('contact-form');
-        if (contactForm && data.form) {
-            contactForm.action = data.form.action;
-            contactForm.method = data.form.method;
-
-            contactForm.innerHTML = data.form.fields.map(field => `
-                <div class="form-group">
-                    <label for="${field.name}">
-                        <i class="${field.icon}"></i>
-                        ${field.label}
-                    </label>
-                    ${field.type === 'textarea' ? `
-                        <textarea
-                            id="${field.name}"
-                            name="${field.name}"
-                            placeholder="${field.placeholder}"
-                            ${field.required ? 'required' : ''}
-                            rows="${field.rows || 5}"
-                        ></textarea>
-                    ` : `
-                        <input
-                            type="${field.type}"
-                            id="${field.name}"
-                            name="${field.name}"
-                            placeholder="${field.placeholder}"
-                            ${field.required ? 'required' : ''}
-                        />
-                    `}
-                </div>
-            `).join('') + `
-                <button type="submit" class="form-submit">
-                    <i class="${data.form.submitIcon}"></i>
-                    ${data.form.submitText}
-                </button>
-                <div class="form-message"></div>
-            `;
-
-            // Handle form submission
-            contactForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const formMessage = contactForm.querySelector('.form-message');
-                const submitButton = contactForm.querySelector('.form-submit');
-
-                try {
-                    submitButton.disabled = true;
-                    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-
-                    const formData = new FormData(contactForm);
-                    const response = await fetch(contactForm.action, {
-                        method: contactForm.method,
-                        body: formData,
-                        headers: {
-                            'Accept': 'application/json'
-                        }
-                    });
-
-                    if (response.ok) {
-                        formMessage.textContent = data.form.successMessage;
-                        formMessage.className = 'form-message success';
-                        formMessage.style.display = 'block';
-                        contactForm.reset();
-                    } else {
-                        throw new Error('Form submission failed');
-                    }
-                } catch (error) {
-                    formMessage.textContent = data.form.errorMessage;
-                    formMessage.className = 'form-message error';
-                    formMessage.style.display = 'block';
-                } finally {
-                    submitButton.disabled = false;
-                    submitButton.innerHTML = `<i class="${data.form.submitIcon}"></i> ${data.form.submitText}`;
-                }
-            });
-        }
-
-        // Render social media links
-        const contactSocial = document.getElementById('contact-social');
-        if (contactSocial && data.socialMedia) {
-            contactSocial.innerHTML = data.socialMedia.map(social => `
-                <a href="${social.url}" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="${social.platform}">
-                    <i class="${social.icon}"></i>
-                </a>
-            `).join('');
-        }
-    } catch (error) {
-        console.error('Error loading contact section:', error);
-    }
-}
-
-// ============================================
-// Load Footer
-// ============================================
-async function loadFooter() {
-    try {
-        const response = await fetch('data/footer.json');
-        const data = await response.json();
-
-        // Set tagline
-        const taglineElement = document.getElementById('footer-tagline');
-        if (taglineElement) {
-            taglineElement.textContent = data.tagline;
-        }
-
-        // Render social links
-        const footerSocial = document.getElementById('footer-social');
-        if (footerSocial && data.socialLinks) {
-            footerSocial.innerHTML = data.socialLinks.map(link => `
-                <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="${link.platform}">
-                    <i class="${link.icon}"></i>
-                </a>
-            `).join('');
-        }
-
-        // Set copyright
-        const copyrightElement = document.getElementById('footer-copyright');
-        if (copyrightElement) {
-            copyrightElement.textContent = data.copyright.text;
-        }
-
-        // Render footer links
-        const footerLinks = document.getElementById('footer-links');
-        if (footerLinks && data.links) {
-            footerLinks.innerHTML = data.links.map(link => `
-                <a href="${link.href}">${link.text}</a>
-            `).join('');
-        }
-    } catch (error) {
-        console.error('Error loading footer:', error);
-    }
-}
-
-// ============================================
-// Initialize Navigation
-// ============================================
-function initializeNavigation() {
-    const navToggle = document.getElementById('nav-toggle');
-    const navMenu = document.getElementById('nav-menu');
-    const navLinks = document.querySelectorAll('.nav-link');
-
-    // Mobile menu toggle
-    if (navToggle) {
-        navToggle.addEventListener('click', () => {
-            navMenu.classList.toggle('active');
-        });
-    }
-
-    // Close menu when clicking on a link
-    navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            navMenu.classList.remove('active');
-        });
-    });
-
-    // Smooth scroll to sections
-    navLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            const targetId = link.getAttribute('href');
-            const targetSection = document.querySelector(targetId);
-
-            if (targetSection) {
-                const offsetTop = targetSection.offsetTop - 80;
-                window.scrollTo({
-                    top: offsetTop,
-                    behavior: 'smooth'
-                });
-            }
-        });
-    });
-}
-
-// ============================================
-// Initialize Scroll Effects
-// ============================================
-function initializeScrollEffects() {
-    const navbar = document.getElementById('navbar');
-    const navLinks = document.querySelectorAll('.nav-link');
-
-    window.addEventListener('scroll', () => {
-        // Navbar scroll effect
-        if (window.scrollY > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
-        }
-
-        // Active link highlighting
-        const sections = document.querySelectorAll('section[id]');
-        let currentSection = '';
-
-        sections.forEach(section => {
-            const sectionTop = section.offsetTop - 100;
-            const sectionHeight = section.offsetHeight;
-
-            if (window.scrollY >= sectionTop && window.scrollY < sectionTop + sectionHeight) {
-                currentSection = section.getAttribute('id');
-            }
-        });
-
-        navLinks.forEach(link => {
-            link.classList.remove('active');
-            if (link.getAttribute('href') === `#${currentSection}`) {
-                link.classList.add('active');
-            }
-        });
-    });
-}
-
-// ============================================
-// Initialize Scroll Reveal Animation
-// ============================================
-function initializeScrollReveal() {
-    const revealElements = document.querySelectorAll('.section, .timeline-item, .skill-category, .project-card, .education-card, .certification-card');
-
-    const revealOnScroll = () => {
-        revealElements.forEach(element => {
-            const elementTop = element.getBoundingClientRect().top;
-            const elementVisible = 150;
-
-            if (elementTop < window.innerHeight - elementVisible) {
-                element.classList.add('reveal', 'active');
-            }
-        });
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const gsap = window.gsap;
+  const ST = window.ScrollTrigger;
+  const motion = !!gsap && !!ST && !reduced;
+  const EMAIL = 'mihirkhare39@gmail.com';
+  if (gsap && ST) gsap.registerPlugin(ST);
+
+  /* ---------- smooth scrolling ---------- */
+  let lenis = null;
+  if (motion && window.Lenis) {
+    lenis = new window.Lenis({ lerp: 0.11, anchors: { offset: -84 } });
+    lenis.on('scroll', ST.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  const goTo = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenis) lenis.scrollTo(el, { offset: -84 });
+    else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  };
+
+  /* ---------- helpers ---------- */
+  // wrap every word in a span, keeping nested elements (like the fading phrase) intact
+  const splitWords = (root) => {
+    const out = [];
+    const walk = (node) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          child.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(' '); return; }
+            const w = Object.assign(document.createElement('span'), { className: 'w', textContent: part });
+            out.push(w); frag.append(w);
+          });
+          child.replaceWith(frag);
+        } else if (child.nodeType === 1) walk(child);
+      });
     };
+    walk(root);
+    return out;
+  };
 
-    window.addEventListener('scroll', revealOnScroll);
-    revealOnScroll(); // Initial check
-}
-
-// ============================================
-// Initialize Back to Top Button
-// ============================================
-function initializeBackToTop() {
-    const backToTopButton = document.getElementById('back-to-top');
-
-    if (backToTopButton) {
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 300) {
-                backToTopButton.classList.add('visible');
-            } else {
-                backToTopButton.classList.remove('visible');
-            }
-        });
-
-        backToTopButton.addEventListener('click', () => {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-        });
+  /* ---------- hero: one orchestrated entrance ---------- */
+  const heroH = $('#hero-h');
+  try {
+    const words = splitWords(heroH);
+    heroH.style.visibility = 'visible';
+    if (motion) {
+      const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+      tl.from(words, { yPercent: 70, opacity: 0, filter: 'blur(14px)', duration: 1.2, stagger: 0.055 }, 0.1)
+        .from('.status', { y: 16, opacity: 0, duration: 0.9 }, 0)
+        .from('.hero-lede, .hero-cta', { y: 24, opacity: 0, duration: 1, stagger: 0.1 }, 0.7)
+        .from('.live', { y: 60, opacity: 0, rotate: 2, duration: 1.4 }, 0.5)
+        .from('.creds > *', { y: 14, opacity: 0, duration: 0.8, stagger: 0.07 }, 1.1)
+        .from('.nav', { y: -30, opacity: 0, duration: 1 }, 0.2);
     }
-}
+  } catch (e) { heroH.style.visibility = 'visible'; }
 
-// ============================================
-// Initialize Particles Background
-// ============================================
-function initializeParticles() {
-    if (typeof particlesJS !== 'undefined') {
-        particlesJS('particles-js', {
-            particles: {
-                number: {
-                    value: 45,
-                    density: {
-                        enable: true,
-                        value_area: 900
-                    }
-                },
-                color: {
-                    value: ['#c5f82a', '#f5f3ee', '#8a8a82']
-                },
-                shape: {
-                    type: 'circle'
-                },
-                opacity: {
-                    value: 0.35,
-                    random: true,
-                    anim: {
-                        enable: true,
-                        speed: 0.6,
-                        opacity_min: 0.05,
-                        sync: false
-                    }
-                },
-                size: {
-                    value: 2,
-                    random: true,
-                    anim: {
-                        enable: true,
-                        speed: 1.5,
-                        size_min: 0.1,
-                        sync: false
-                    }
-                },
-                line_linked: {
-                    enable: true,
-                    distance: 150,
-                    color: '#c5f82a',
-                    opacity: 0.06,
-                    width: 1
-                },
-                move: {
-                    enable: true,
-                    speed: 0.9,
-                    direction: 'none',
-                    random: false,
-                    straight: false,
-                    out_mode: 'out',
-                    bounce: false
-                }
-            },
-            interactivity: {
-                detect_on: 'canvas',
-                events: {
-                    onhover: {
-                        enable: true,
-                        mode: 'grab'
-                    },
-                    onclick: {
-                        enable: true,
-                        mode: 'push'
-                    },
-                    resize: true
-                },
-                modes: {
-                    grab: {
-                        distance: 140,
-                        line_linked: {
-                            opacity: 0.5
-                        }
-                    },
-                    push: {
-                        particles_nb: 4
-                    }
-                }
-            },
-            retina_detect: true
-        });
+  /* ---------- hero canvas: streams that fall into lanes, then loosen ---------- */
+  const flow = $('#flow');
+  if (flow) {
+    const ctx = flow.getContext('2d');
+    let w = 0, h = 0, dpr = 1, parts = [], running = false, raf = 0, t = 0;
+    const pointer = { x: -9999, y: -9999 };
+    const GATES = [0.2, 0.4, 0.6, 0.8];
+    const size = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      w = flow.clientWidth; h = flow.clientHeight;
+      flow.width = w * dpr; flow.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(900, Math.max(220, (w * h) / 1500)));
+      parts = Array.from({ length: n }, () => spawn(true));
+      ctx.fillStyle = '#06100F'; ctx.fillRect(0, 0, w, h);
+    };
+    const spawn = (anywhere) => ({
+      x: anywhere ? Math.random() * w : -10,
+      y: Math.random() * h,
+      px: 0, py: 0,
+      s: 0.7 + Math.random() * 1.6,
+      hot: Math.random() < 0.12,
+    });
+    const step = () => {
+      t += 0.004;
+      ctx.fillStyle = 'rgba(6, 16, 15, 0.045)';
+      ctx.fillRect(0, 0, w, h);
+      const laneGap = h / 13;
+      for (const p of parts) {
+        p.px = p.x; p.py = p.y;
+        const a = Math.sin(p.y * 0.0042 + t * 2.1) * 0.3 + Math.sin(p.x * 0.0031 + p.y * 0.0017 - t * 1.4) * 0.26;
+        let vx = Math.cos(a) * p.s * 2.2, vy = Math.sin(a) * p.s * 2.2;
+        // at each stage the stream is pulled into lanes, then loosens again
+        for (const g of GATES) {
+          const d = (p.x - g * w) / 70;
+          const pull = Math.exp(-d * d);
+          if (pull > 0.02) {
+            const lane = Math.round(p.y / laneGap) * laneGap;
+            vy += (lane - p.y) * 0.16 * pull;
+            vx += 1.2 * pull;
+          }
+        }
+        const dx = p.x - pointer.x, dy = p.y - pointer.y, dd = dx * dx + dy * dy;
+        if (dd < 22000) { const f = (1 - dd / 22000) * 2.4; vx += (dx / Math.sqrt(dd + 1)) * f; vy += (dy / Math.sqrt(dd + 1)) * f; }
+        p.x += vx; p.y += vy;
+        if (p.x > w + 10 || p.y < -20 || p.y > h + 20) { Object.assign(p, spawn(false)); continue; }
+        const fade = Math.min(1, p.x / (w * 0.35));
+        ctx.strokeStyle = p.hot ? `rgba(255, 178, 62, ${0.75 * fade})` : `rgba(140, 239, 211, ${0.42 * fade})`;
+        ctx.lineWidth = p.hot ? 1.4 : 1;
+        ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+      }
+    };
+    const loop = () => { step(); raf = requestAnimationFrame(loop); };
+    const start = () => { if (!running && !reduced) { running = true; loop(); } };
+    const stop = () => { running = false; cancelAnimationFrame(raf); };
+    size();
+    if (reduced) { for (let i = 0; i < 260; i++) step(); }
+    else {
+      new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(flow);
+      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
     }
-}
+    let rz = 0;
+    addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); if (reduced) for (let i = 0; i < 260; i++) step(); }, 150); });
+    if (finePointer) {
+      const hero = $('.hero');
+      hero.addEventListener('pointermove', (e) => { const r = flow.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
+      hero.addEventListener('pointerleave', () => { pointer.x = pointer.y = -9999; });
+    }
+  }
+
+  /* ---------- hero card: stage ticker (counter and chart only run if present) ---------- */
+  const rowsEl = $('#rows');
+  const PER_MS = 2_100_000 / 86_400_000;
+  const t0 = performance.now();
+  const fmt = new Intl.NumberFormat('en-US');
+  const tick = () => { rowsEl.textContent = fmt.format(Math.floor((performance.now() - t0) * PER_MS)); };
+  if (rowsEl) { tick(); setInterval(tick, reduced ? 1000 : 80); }
+
+  const spark = $('#spark');
+  if (spark) {
+    const c = spark.getContext('2d');
+    const W = spark.width, H = spark.height;
+    const data = Array.from({ length: 48 }, (_, i) => 24.3 + Math.sin(i / 3) * 3 + (Math.random() - 0.5) * 5);
+    const draw = () => {
+      c.clearRect(0, 0, W, H);
+      const min = 14, max = 34, x = (i) => (i / (data.length - 1)) * W, y = (v) => H - 6 - ((v - min) / (max - min)) * (H - 12);
+      const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#8CEFD3'); g.addColorStop(1, '#FFB23E');
+      c.beginPath(); data.forEach((v, i) => (i ? c.lineTo(x(i), y(v)) : c.moveTo(x(i), y(v))));
+      c.strokeStyle = g; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke();
+      c.lineTo(W, H); c.lineTo(0, H); c.closePath();
+      const f = c.createLinearGradient(0, 0, 0, H); f.addColorStop(0, 'rgba(255, 178, 62, .22)'); f.addColorStop(1, 'rgba(255, 178, 62, 0)');
+      c.fillStyle = f; c.fill();
+      c.beginPath(); c.arc(W - 5, y(data[data.length - 1]), 5, 0, 7); c.fillStyle = '#FFB23E'; c.fill();
+    };
+    draw();
+    if (!reduced) setInterval(() => { data.push(24.3 + (Math.random() - 0.5) * 9); data.shift(); draw(); }, 700);
+  }
+  const stages = $$('#stages li');
+  if (stages.length) {
+    let si = 0;
+    stages[0].classList.add('hot');
+    if (!reduced) setInterval(() => { stages[si].classList.remove('hot'); si = (si + 1) % stages.length; stages[si].classList.add('hot'); }, 900);
+  }
+
+  /* ---------- section headings and reveals ---------- */
+  if (motion) {
+    $$('.h2[data-split]').forEach((h) => {
+      const words = splitWords(h);
+      gsap.from(words, { yPercent: 60, opacity: 0, filter: 'blur(10px)', duration: 1, ease: 'power4.out', stagger: 0.04, scrollTrigger: { trigger: h, start: 'top 85%', once: true } });
+    });
+    ST.batch('[data-reveal]', {
+      start: 'top 88%', once: true,
+      onEnter: (els) => gsap.from(els, { y: 56, opacity: 0, filter: 'blur(8px)', duration: 1.1, ease: 'power3.out', stagger: 0.09, clearProps: 'filter' }),
+    });
+  }
+
+  /* ---------- impact tiles: count up, draw bars, draw ring, pointer glow ---------- */
+  const countTo = (el) => {
+    const from = +el.dataset.from, to = +el.dataset.to;
+    if (!motion) { el.textContent = to; return; }
+    const o = { v: from };
+    gsap.to(o, { v: to, duration: 1.6, ease: 'power3.out', delay: 0.25, onUpdate: () => { el.textContent = Math.round(o.v); } });
+  };
+  if (motion) {
+    $$('.tile').forEach((tile) => {
+      ST.create({
+        trigger: tile, start: 'top 82%', once: true,
+        onEnter: () => {
+          $$('b[data-to]', tile).forEach(countTo);
+          gsap.from($$('.bars span', tile), { scaleX: 0, duration: 1.4, ease: 'power4.out', stagger: 0.18, delay: 0.2 });
+          const ring = $('.ring-now', tile);
+          if (ring) gsap.from(ring, { strokeDashoffset: 100, duration: 1.8, ease: 'power3.out', delay: 0.3 });
+        },
+      });
+    });
+  }
+  const bento = $('#bento');
+  if (bento && finePointer) {
+    bento.addEventListener('pointermove', (e) => {
+      $$('.tile', bento).forEach((tile) => {
+        const r = tile.getBoundingClientRect();
+        tile.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        tile.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+  }
+
+  /* ---------- experience: each card settles back as the next one arrives ---------- */
+  if (motion) {
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 62rem) and (min-height: 46rem)', () => {
+      const cards = $$('.xp');
+      cards.forEach((card, i) => {
+        if (i === cards.length - 1) return;
+        gsap.fromTo(card, { scale: 1, filter: 'brightness(1)' }, {
+          scale: 0.95 - (cards.length - 2 - i) * 0.012, filter: 'brightness(.8)', ease: 'none',
+          scrollTrigger: { trigger: cards[i + 1], start: 'top 75%', end: 'top 18%', scrub: true },
+        });
+      });
+    });
+
+    /* ---------- projects: vertical scroll pans the row sideways ---------- */
+    mm.add('(min-width: 62rem)', () => {
+      const pin = $('#work-pin'), track = $('#work-track');
+      pin.classList.remove('native');
+      const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+      const tween = gsap.to(track, {
+        x: () => -dist(), ease: 'none',
+        scrollTrigger: { trigger: pin, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 0.8, invalidateOnRefresh: true, anticipatePin: 1 },
+      });
+      return () => { tween.scrollTrigger && tween.scrollTrigger.kill(); tween.kill(); gsap.set(track, { clearProps: 'transform' }); pin.classList.add('native'); };
+    });
+
+    // the contact image drifts slowly inside its frame
+    gsap.fromTo('.contact-bg', { yPercent: -4 }, { yPercent: 4, ease: 'none', scrollTrigger: { trigger: '.contact-card', start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.from('.foot-word', { yPercent: 40, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true } });
+  }
+
+  /* ---------- stack tabs ---------- */
+  const tablist = $('#tablist');
+  if (tablist) {
+    const tabs = $$('[role="tab"]', tablist), pill = $('.tab-pill', tablist);
+    $$('.panel').forEach((p) => $$('li', p).forEach((li, i) => li.style.setProperty('--n', i)));
+    const place = (tab) => {
+      pill.style.width = `${tab.offsetWidth}px`; pill.style.height = `${tab.offsetHeight}px`;
+      pill.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`;
+    };
+    const select = (tab, focus) => {
+      tabs.forEach((tb) => {
+        const on = tb === tab;
+        tb.setAttribute('aria-selected', String(on)); tb.tabIndex = on ? 0 : -1;
+        document.getElementById(tb.getAttribute('aria-controls')).hidden = !on;
+      });
+      place(tab); if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true); }
+      });
+    });
+    const current = () => tabs.find((tb) => tb.getAttribute('aria-selected') === 'true');
+    place(current());
+    document.fonts && document.fonts.ready.then(() => place(current()));
+    addEventListener('resize', () => place(current()));
+  }
+
+  /* ---------- about: words light up as the paragraph crosses the screen (CSS view timeline) ---------- */
+  const about = $('#about-text');
+  if (about && window.CSS && CSS.supports('animation-timeline: view()') && !reduced) {
+    splitWords(about).forEach((w, i) => w.style.setProperty('--i', i));
+  }
+
+  /* ---------- nav: sliding pill, current section, small-screen menu ---------- */
+  const navLinks = $('#nav-links');
+  const links = $$('a', navLinks);
+  const pill = Object.assign(document.createElement('span'), { className: 'nav-pill' });
+  pill.setAttribute('aria-hidden', 'true');
+  navLinks.prepend(pill);
+  let active = null;
+  const movePill = (a) => {
+    links.forEach((l) => l.classList.toggle('lit', l === a));
+    if (!a) { pill.style.opacity = 0; return; }
+    const li = a.parentElement;
+    pill.style.opacity = 1; pill.style.width = `${li.offsetWidth}px`; pill.style.transform = `translateX(${li.offsetLeft}px)`;
+  };
+  links.forEach((a) => {
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') movePill(a); });
+    a.addEventListener('focus', () => movePill(a));
+    a.addEventListener('blur', () => movePill(active));
+  });
+  navLinks.addEventListener('pointerleave', () => movePill(active));
+  if ('IntersectionObserver' in window) {
+    const byId = Object.fromEntries(links.map((a) => [a.getAttribute('href').slice(1), a]));
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        active = byId[e.target.id] || null;
+        links.forEach((l) => l.classList.toggle('on', l === active));
+        movePill(active);
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    ['top', 'contact', ...Object.keys(byId)].forEach((id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  }
+
+  const burger = $('#burger'), menu = $('#menu');
+  const setMenu = (open) => {
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (open) { menu.hidden = false; requestAnimationFrame(() => menu.classList.add('open')); lenis && lenis.stop(); document.body.style.overflow = 'hidden'; }
+    else { menu.classList.remove('open'); lenis && lenis.start(); document.body.style.overflow = ''; setTimeout(() => { if (!menu.classList.contains('open')) menu.hidden = true; }, 500); }
+  };
+  $$('li', menu).forEach((li, i) => li.firstElementChild.style.setProperty('--n', i));
+  burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+  $$('a', menu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && burger.getAttribute('aria-expanded') === 'true') setMenu(false); });
+
+  /* ---------- copy the address ---------- */
+  const copyLabel = $('#copy-label'), copyIco = $('#copy-ico');
+  const copyMail = async () => {
+    try { await navigator.clipboard.writeText(EMAIL); copyLabel.textContent = 'Copied'; copyIco.setAttribute('href', '#i-check'); }
+    catch (e) {
+      copyLabel.textContent = 'Press Cmd+C to copy';
+      const r = document.createRange(); r.selectNodeContents($('.mail'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+    setTimeout(() => { copyLabel.textContent = 'Copy address'; copyIco.setAttribute('href', '#i-copy'); }, 1800);
+  };
+  $('#copy-mail').addEventListener('click', copyMail);
+
+  /* ---------- magnetic primary button ---------- */
+  if (motion && finePointer) {
+    $$('[data-magnetic]').forEach((b) => {
+      const xTo = gsap.quickTo(b, 'x', { duration: 0.5, ease: 'power3' }), yTo = gsap.quickTo(b, 'y', { duration: 0.5, ease: 'power3' });
+      b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); xTo((e.clientX - r.left - r.width / 2) * 0.3); yTo((e.clientY - r.top - r.height / 2) * 0.4); });
+      b.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
+    });
+  }
+
+  /* ---------- command menu ---------- */
+  const palette = $('#palette'), q = $('#palette-q'), list = $('#palette-list');
+  const go = (id) => () => goTo(id);
+  const open = (url) => () => window.open(url, '_blank', 'noopener');
+  const commands = [
+    { name: 'Impact', hint: 'Jump', run: go('impact') },
+    { name: 'Experience', hint: 'Jump', run: go('experience') },
+    { name: 'Projects', hint: 'Jump', run: go('work') },
+    { name: 'Stack', hint: 'Jump', run: go('stack') },
+    { name: 'About and education', hint: 'Jump', run: go('about') },
+    { name: 'Contact', hint: 'Jump', run: go('contact') },
+    { name: 'Copy email address', hint: 'Copy', run: copyMail },
+    { name: 'Write an email', hint: 'Open', run: () => { location.href = `mailto:${EMAIL}`; } },
+    { name: 'GitHub profile', hint: 'Open', run: open('https://github.com/Mihir-Khare429') },
+    { name: 'LinkedIn profile', hint: 'Open', run: open('https://www.linkedin.com/in/mihir-khare') },
+    { name: 'Resume (PDF)', hint: 'Open', run: open('assets/files/Mihir-Khare-Resume.pdf') },
+  ];
+  let shown = commands, sel = 0;
+  const run = (c) => { palette.close(); c.run(); };
+  const paint = () => {
+    list.replaceChildren(...(shown.length ? shown.map((c, i) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(i === sel));
+      li.append(c.name, Object.assign(document.createElement('small'), { textContent: c.hint }));
+      li.addEventListener('pointermove', () => { if (sel !== i) { sel = i; paint(); } });
+      li.addEventListener('click', () => run(c));
+      return li;
+    }) : [Object.assign(document.createElement('li'), { className: 'palette-empty', textContent: 'Nothing matches that.' })]));
+    list.children[sel] && list.children[sel].scrollIntoView({ block: 'nearest' });
+  };
+  const openPalette = () => { if (palette.open) return; q.value = ''; shown = commands; sel = 0; paint(); palette.showModal(); };
+  $('#open-palette').addEventListener('click', openPalette);
+  addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette.open ? palette.close() : openPalette(); } });
+  q.addEventListener('input', () => { const s = q.value.trim().toLowerCase(); shown = commands.filter((c) => `${c.name} ${c.hint}`.toLowerCase().includes(s)); sel = 0; paint(); });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; paint(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (shown[sel]) run(shown[sel]); }
+  });
+  palette.addEventListener('click', (e) => { if (e.target === palette) palette.close(); });
+
+  // triggers were created out of document order (the pinned row comes late), so sort before measuring
+  if (ST) { ST.sort(); ST.refresh(); addEventListener('load', () => { ST.sort(); ST.refresh(); }); }
+})();
