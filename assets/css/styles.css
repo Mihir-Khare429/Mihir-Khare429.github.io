@@ -154,7 +154,7 @@ b { font-weight: 600; }
 .status i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--data); box-shadow: 0 0 0 0 rgba(140, 239, 211, .6); animation: ping 2.6s var(--ease) infinite; }
 @keyframes ping { 70%, 100% { box-shadow: 0 0 0 .6rem transparent; } }
 .hero-h {
-  margin-top: 1.6rem;
+  margin-top: 0;
   font-family: var(--display); font-weight: 600;
   font-size: clamp(2.5rem, 5.5vw, 5rem); line-height: 1; letter-spacing: -.02em;
   text-wrap: balance;
@@ -197,6 +197,14 @@ b { font-weight: 600; }
 .creds img[src*="mckinsey"] { height: 2.4rem; }
 .creds img[src*="nyu"] { height: 1.35rem; }
 .creds img:hover { opacity: 1; }
+.creds img[src*="turing"] { height: 1.15rem; }
+.creds img[src*="vit"] { height: 2.4rem; }
+.logo-affirmo { display: inline-flex; align-items: center; gap: .55rem; font-family: var(--display); font-weight: 600; font-size: 1.25rem; letter-spacing: -.01em; white-space: nowrap; opacity: .8; transition: opacity .4s var(--ease); }
+.logo-affirmo:hover { opacity: 1; }
+.creds .logo-affirmo img, .xp .logo-affirmo img, .logo-affirmo img { height: 1.9rem; width: 1.9rem; border-radius: .45rem; filter: none; opacity: 1; }
+.xp-wordmark .logo-affirmo { font-size: inherit; opacity: 1; }
+.xp-logo[src*="turing"] { height: 1.3rem; }
+.edu img[src*="vit"] { height: 1.9rem; }
 .creds-text { font-family: var(--display); font-weight: 600; font-size: 1.25rem; letter-spacing: -.01em; opacity: .62; white-space: nowrap; }
 
 /* ---------- impact bento ---------- */

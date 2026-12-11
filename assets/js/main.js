@@ -54,7 +54,6 @@
     if (motion) {
       const tl = gsap.timeline({ defaults: { ease: 'power4.out' } });
       tl.from(words, { yPercent: 70, opacity: 0, filter: 'blur(14px)', duration: 1.2, stagger: 0.055 }, 0.1)
-        .from('.status', { y: 16, opacity: 0, duration: 0.9 }, 0)
         .from('.hero-lede, .hero-cta', { y: 24, opacity: 0, duration: 1, stagger: 0.1 }, 0.7)
         .from('.live', { y: 60, opacity: 0, rotate: 2, duration: 1.4 }, 0.5)
         .from('.creds > *', { y: 14, opacity: 0, duration: 0.8, stagger: 0.07 }, 1.1)
